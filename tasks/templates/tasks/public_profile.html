@@ -1,0 +1,74 @@
+{% extends 'tasks/base.html' %}
+{% block title %}{{ profile_user.username }} — Ethica{% endblock %}
+
+{% block content %}
+{% if user == profile_user %}
+<div class="admin-shell">
+  {% include 'tasks/_account_sidebar.html' %}
+  <section class="admin-workspace">
+{% endif %}
+
+<div class="public-profile-header {% if user == profile_user %}public-profile-header-panel{% endif %}">
+  <span class="avatar avatar-lg">{% if profile_user.first_name %}{{ profile_user.first_name|first|upper }}{% if profile_user.last_name %}{{ profile_user.last_name|first|upper }}{% endif %}{% else %}{{ profile_user.username|first|upper }}{% endif %}</span>
+  <div>
+    <h1 class="public-profile-name">
+      {% if profile_user.first_name or profile_user.last_name %}
+        {{ profile_user.first_name }} {{ profile_user.last_name }}
+      {% else %}
+        {{ profile_user.username }}
+      {% endif %}
+      <span class="title-quote" aria-hidden="true">“</span>
+    </h1>
+    <p class="public-profile-meta">
+      @{{ profile_user.username }}
+      &nbsp;&middot;&nbsp;
+      Member since {{ profile_user.date_joined|date:"F Y" }}
+      {% if profile_user.is_staff %}&nbsp;&middot;&nbsp; <span class="text-accent">Editor</span>{% endif %}
+    </p>
+    {% if user_profile.bio %}
+    <p style="font-size:.88rem;color:var(--text-muted);margin-top:.6rem;max-width:520px;line-height:1.6;">{{ user_profile.bio }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="{% if user == profile_user %}profile-panel-content{% else %}container{% endif %}" style="padding-bottom:4rem;">
+  <p class="section-label" style="margin-bottom:1.8rem;">{{ posts|length }} post{{ posts|length|pluralize }}</p>
+
+  {% if posts %}
+  <div class="post-grid">
+    {% for post in posts %}
+    <article class="post-card"
+      data-href="{% url 'post_detail' post.id %}"
+      data-title="{{ post.title }}"
+      data-category="{{ post.category.name }}"
+      data-author="{{ post.author.username }}"
+      data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+      data-content="{{ post.content }}"
+      data-link="{{ post.link }}">
+      <span class="post-card-category">{{ post.category.name }}</span>
+      <h2 class="post-card-title">{{ post.title }}</h2>
+      {% if post.short_description %}
+      <p class="post-card-excerpt">{{ post.short_description }}</p>
+      {% elif post.link %}
+      <p class="post-card-excerpt" style="color:var(--text-faint);font-style:italic;">External link attached</p>
+      {% endif %}
+      <div class="post-card-meta">
+        <span>{{ post.created_at|date:"N j, Y, H:i" }}</span>
+        {% if post.link %}<span class="post-card-link-badge">Link</span>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#9636;</div>
+    <p>No approved posts yet.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% if user == profile_user %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

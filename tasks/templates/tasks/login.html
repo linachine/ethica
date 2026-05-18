@@ -1,0 +1,34 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Sign In — Ethica{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1 class="auth-title">Sign in<span class="auth-title-quote" aria-hidden="true">“</span></h1>
+    <p class="auth-subtitle">Welcome back.</p>
+
+    <div class="form-card">
+      <form method="post" novalidate hx-boost="false">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label class="form-label" for="id_username">Username</label>
+          <input type="text" id="id_username" name="username" class="form-input" placeholder="Your username" autofocus autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="id_password">Password</label>
+          <input type="password" id="id_password" name="password" class="form-input" placeholder="Your password" autocomplete="current-password">
+        </div>
+
+        <div class="form-footer">
+          <button type="submit" class="btn btn-primary">Sign In</button>
+          <span class="form-alt-link">
+            No account? <a href="{% url 'register' %}">Register</a>
+          </span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Register — Ethica{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1 class="auth-title">Create an account<span class="auth-title-quote" aria-hidden="true">“</span></h1>
+    <p class="auth-subtitle">Join the platform to submit and discuss medical ethics content.</p>
+
+    <div class="form-card">
+      <form method="post" novalidate hx-boost="false">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            {% for error in field.errors %}
+            <p class="form-error">{{ error }}</p>
+            {% endfor %}
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+        <div style="margin-bottom:1rem;">
+          {% for error in form.non_field_errors %}
+          <p class="form-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-footer">
+          <button type="submit" class="btn btn-primary">Create Account</button>
+          <span class="form-alt-link">
+            Already registered? <a href="{% url 'login' %}">Sign in</a>
+          </span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

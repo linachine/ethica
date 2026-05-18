@@ -1,0 +1,76 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Comments — Ethica{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  {% include 'tasks/_admin_sidebar.html' %}
+  <section class="admin-workspace">
+  <header class="admin-workspace-header">
+    <h1>Comments</h1>
+    <p>{{ page_obj.paginator.count }} comment{{ page_obj.paginator.count|pluralize }} on the platform.</p>
+  </header>
+  <form method="get" class="search-form admin-search-form">
+    <input type="search" name="q" class="search-input" placeholder="Search by author, post or content…" value="{{ query }}" autocomplete="off"
+           data-live-search
+           data-live-search-url="{% url 'admin_comments' %}"
+           data-live-search-target="#admin-comments-results">
+    <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+    {% if query %}<a href="{% url 'admin_comments' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </form>
+  <div id="admin-comments-results">
+  <p class="section-label" style="margin-bottom:1rem;">{{ page_obj.paginator.count }} comment{{ page_obj.paginator.count|pluralize }}</p>
+  {% if comments %}
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Author</th>
+          <th>Post</th>
+          <th>Comment</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for comment in comments %}
+        <tr>
+          <td style="color:var(--text-muted); font-size:.8rem; white-space:nowrap;">{{ comment.author.username }}</td>
+          <td class="td-title" style="max-width:none;">
+            <a href="{% url 'post_detail' comment.post.id %}" style="color:inherit;">{{ comment.post.title }}</a>
+          </td>
+          <td style="color:var(--text-muted); font-size:.8rem; max-width:280px;">{{ comment.content|truncatechars:100 }}</td>
+          <td style="color:var(--text-faint); font-size:.75rem; white-space:nowrap;">{{ comment.created_at|date:"N j, Y, H:i" }}</td>
+          <td>
+            <div class="td-actions">
+              <form method="post" action="{% url 'admin_delete_any_comment' comment.id %}"
+                    data-confirm="Delete this comment by {{ comment.author.username }}? This cannot be undone."
+                    data-confirm-danger>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#9636;</div>
+    <p>No comments on the platform yet.</p>
+  </div>
+  {% endif %}
+
+  {% if page_obj.has_other_pages %}
+  <div class="pagination-controls">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="pagination-arrow" aria-label="Previous page">&larr;</a>{% endif %}
+    <span class="pagination-label">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="pagination-arrow" aria-label="Next page">&rarr;</a>{% endif %}
+  </div>
+  {% endif %}
+
+  </div>
+  </section>
+</div>
+{% endblock %}

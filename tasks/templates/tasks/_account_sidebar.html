@@ -1,0 +1,22 @@
+<aside class="admin-sidebar">
+  <div class="admin-sidebar-title">{% if user.is_staff %}Editor Panel{% else %}Member Area{% endif %}</div>
+  <nav class="admin-sidebar-nav" aria-label="Account navigation">
+    {% if user.is_staff %}
+      {% if request.resolver_match.url_name == 'editor_approval' %}
+        <a href="{% url 'editor_approval' %}?tab=pending" class="{% if active_tab == 'pending' %}active{% endif %}">Pending</a>
+        <a href="{% url 'editor_approval' %}?tab=approved" class="{% if active_tab == 'approved' %}active{% endif %}">Approved</a>
+        <a href="{% url 'editor_approval' %}?tab=rejected" class="{% if active_tab == 'rejected' %}active{% endif %}">Rejected</a>
+      {% endif %}
+      <a href="{% url 'profile' %}?tab=settings" class="{% if request.resolver_match.url_name == 'profile' %}active{% endif %}">Settings</a>
+    {% else %}
+      <a href="{% url 'public_profile' user.username %}" class="{% if request.resolver_match.url_name == 'public_profile' %}active{% endif %}">Profile</a>
+      <a href="{% url 'profile' %}?tab=posts" class="{% if request.resolver_match.url_name == 'profile' and active_tab == 'posts' %}active{% endif %}">Posts</a>
+      <a href="{% url 'profile' %}?tab=settings" class="{% if request.resolver_match.url_name == 'profile' and active_tab == 'settings' %}active{% endif %}">Settings</a>
+    {% endif %}
+  </nav>
+  <div class="admin-sidebar-footer">
+    {% if not user.is_staff %}
+      <a href="{% url 'delete_account' %}" class="{% if request.resolver_match.url_name == 'delete_account' %}active danger-link{% else %}danger-link{% endif %}">Delete Account</a>
+    {% endif %}
+  </div>
+</aside>

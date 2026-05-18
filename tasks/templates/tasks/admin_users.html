@@ -1,0 +1,99 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Accounts — Ethica{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  {% include 'tasks/_admin_sidebar.html' %}
+  <section class="admin-workspace">
+  <header class="admin-workspace-header">
+    <h1>User Accounts</h1>
+    <p>{{ page_obj.paginator.count }} account{{ page_obj.paginator.count|pluralize }} registered on the platform.</p>
+  </header>
+  <form method="get" class="search-form admin-search-form">
+    <input type="search" name="q" class="search-input" placeholder="Search by username, name or email…" value="{{ query }}" autocomplete="off"
+           data-live-search
+           data-live-search-url="{% url 'admin_users' %}"
+           data-live-search-target="#admin-users-results">
+    <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+    {% if query %}<a href="{% url 'admin_users' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </form>
+  <div id="admin-users-results">
+  <p class="section-label" style="margin-bottom:1rem;">{{ page_obj.paginator.count }} account{{ page_obj.paginator.count|pluralize }}</p>
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+	          <th>Username</th>
+	          <th>Email</th>
+	          <th>Joined</th>
+	          <th>Approved</th>
+	          <th>Rejected</th>
+	          <th>Role</th>
+	          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="td-title" style="max-width:none;">
+            <a href="{% url 'public_profile' u.username %}" style="color:inherit;">{{ u.username }}</a>
+            {% if u == user %}<span style="font-size:.65rem; color:var(--text-faint); margin-left:.4rem;">(you)</span>{% endif %}
+          </td>
+          <td style="color:var(--text-muted); font-size:.8rem;">{{ u.email|default:"—" }}</td>
+	          <td style="color:var(--text-faint); font-size:.75rem; white-space:nowrap;">{{ u.date_joined|date:"N j, Y, H:i" }}</td>
+	          <td style="color:var(--accent); font-size:.82rem; text-align:center;">{{ u.approved_posts_count }}</td>
+	          <td style="color:var(--danger); font-size:.82rem; text-align:center;">{{ u.rejected_posts_count }}</td>
+          <td>
+            {% if u.is_superuser %}
+              <span class="badge badge-approved">Superuser</span>
+            {% elif u.is_staff %}
+              <span class="badge badge-approved">Editor</span>
+            {% else %}
+              <span class="badge" style="background:var(--bg-raised); color:var(--text-faint);">User</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="td-actions">
+              {% if u != user and not u.is_superuser %}
+              <form method="post" action="{% url 'admin_toggle_staff' u.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm admin-role-btn">
+                  {% if u.is_staff %}Revoke{% else %}Make Editor{% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'admin_delete_user' u.id %}"
+                    data-confirm="Permanently delete account &ldquo;{{ u.username }}&rdquo;? This cannot be undone."
+                    data-confirm-danger>
+                {% csrf_token %}
+                <button type="submit" class="icon-danger-btn" aria-label="Delete {{ u.username }}" title="Delete {{ u.username }}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M8 7.5h8" />
+                    <path d="M9.5 7.5l.7-2h3.6l.7 2" />
+                    <path d="M7.7 9.2l.8 9.1c.1 1 1 1.7 2 1.7h3c1 0 1.9-.7 2-1.7l.8-9.1" />
+                    <path d="M10 12.2l4 4" />
+                    <path d="M14 12.2l-4 4" />
+                  </svg>
+                </button>
+              </form>
+              {% else %}
+              <span style="font-size:.74rem; color:var(--text-faint);">—</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="pagination-controls">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="pagination-arrow" aria-label="Previous page">&larr;</a>{% endif %}
+    <span class="pagination-label">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="pagination-arrow" aria-label="Next page">&rarr;</a>{% endif %}
+  </div>
+  {% endif %}
+
+  </div>
+  </section>
+</div>
+{% endblock %}

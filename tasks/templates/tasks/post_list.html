@@ -1,0 +1,104 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Browse — Ethica{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Browse Posts<span class="title-quote" aria-hidden="true">“</span></h1>
+  <p class="subtitle">Curated content on medical ethics from our community.</p>
+</div>
+
+<div class="container" style="padding-bottom:4rem;">
+
+  <div class="filter-bar" style="border-bottom:none;box-shadow:none;">
+    <form class="search-form" method="get">
+      {% if selected_category %}
+      <input type="hidden" name="category" value="{{ selected_category }}">
+      {% endif %}
+      <input type="search" name="q" class="search-input" placeholder="Search posts…" value="{{ query }}" autocomplete="off"
+             data-live-search
+             data-live-search-url="{% url 'post_list' %}"
+             data-live-search-target="#browse-results-shell">
+      <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+      {% if query %}
+      <a href="{% url 'post_list' %}{% if selected_category %}?category={{ selected_category }}{% endif %}" class="btn btn-ghost btn-sm">Clear</a>
+      {% endif %}
+    </form>
+
+    <div class="category-filters">
+      <a href="{% url 'post_list' %}{% if query %}?q={{ query }}{% endif %}"
+         class="cat-btn {% if not selected_category %}active{% endif %}">All</a>
+      {% for cat in categories %}
+      <a href="{% url 'post_list' %}?category={{ cat.id }}{% if query %}&q={{ query }}{% endif %}"
+         class="cat-btn {% if selected_category == cat.id|stringformat:'s' %}active{% endif %}">{{ cat.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="browse-results-shell">
+  <p class="section-label" style="margin-top:.8rem;">
+    {% if query and selected_category_name %}
+      {{ posts_count }} result{{ posts_count|pluralize }} for &ldquo;{{ query }}&rdquo; in {{ selected_category_name }}
+    {% elif query %}
+      {{ posts_count }} result{{ posts_count|pluralize }} for &ldquo;{{ query }}&rdquo;
+    {% elif selected_category_name %}
+      {{ posts_count }} of {{ total_count }} post{{ total_count|pluralize }} in {{ selected_category_name }}
+    {% else %}
+      {{ posts_count }} post{{ posts_count|pluralize }}
+    {% endif %}
+  </p>
+
+  {% if posts %}
+  <div class="post-grid">
+    {% for post in posts %}
+    <article class="post-card"
+      data-href="{% url 'post_detail' post.id %}"
+      data-title="{{ post.title }}"
+      data-category="{{ post.category.name }}"
+      data-author="{{ post.author.username }}"
+      data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+      data-content="{{ post.content }}"
+      data-link="{{ post.link }}">
+      <span class="post-card-category">{{ post.category.name }}</span>
+      <h2 class="post-card-title">{{ post.title }}</h2>
+      {% if post.short_description %}
+      <p class="post-card-excerpt">{{ post.short_description }}</p>
+      {% elif post.link %}
+      <p class="post-card-excerpt" style="color:var(--text-faint);font-style:italic;">External link attached</p>
+      {% endif %}
+      <div class="post-card-meta">
+        <a href="{% url 'public_profile' post.author.username %}" class="author" style="color:inherit;">{{ post.author.username }}</a>
+        <span>&middot;</span>
+        <span>{{ post.created_at|date:"N j, Y, H:i" }}</span>
+        {% if post.link %}<span class="post-card-link-badge">Link</span>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#9636;</div>
+    <p>
+      {% if query or selected_category %}
+        No posts match your filters. <a href="{% url 'post_list' %}">Clear all filters</a>
+      {% else %}
+        No approved posts yet.
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+  {% if page_obj.has_other_pages %}
+  <div class="pagination-controls">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="pagination-arrow" aria-label="Previous page">&larr;</a>
+    {% endif %}
+    <span class="pagination-label">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="pagination-arrow" aria-label="Next page">&rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  </div>
+
+</div>
+{% endblock %}

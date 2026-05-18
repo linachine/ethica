@@ -1,0 +1,87 @@
+{% extends 'tasks/base.html' %}
+{% block title %}{{ post.title }} — Ethica{% endblock %}
+
+{% block content %}
+<div class="post-detail-layout">
+
+  <div class="post-detail-main">
+    <p class="post-detail-category">{{ post.category.name }}</p>
+    <h1 class="post-detail-title">{{ post.title }}<span class="title-quote" aria-hidden="true">“</span></h1>
+    <div class="post-detail-meta">
+      <span>By <a href="{% url 'public_profile' post.author.username %}" style="color:inherit;"><strong>{{ post.author.username }}</strong></a></span>
+      <span>&middot;</span>
+      <span>{{ post.created_at|date:"F j, Y, H:i" }}</span>
+    </div>
+    {% if post.content %}
+    <div class="post-detail-body">{{ post.content }}</div>
+    {% endif %}
+    {% if post.link %}
+    <div class="post-detail-link">
+      <p class="link-label">External Link</p>
+      <a href="{{ post.link }}" target="_blank" rel="noopener noreferrer">{{ post.link }}</a>
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated and user.is_superuser %}
+    <div class="post-detail-sidebar-card" style="margin-top:2rem; text-align:center;">
+      <p class="post-detail-sidebar-heading">Admin</p>
+      <form method="post" action="{% url 'admin_delete_any_post' post.id %}"
+            data-confirm="Permanently delete &ldquo;{{ post.title }}&rdquo;? This cannot be undone."
+            data-confirm-danger>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">Delete this post</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="post-detail-back">
+      <a href="{% url 'post_list' %}" class="btn btn-ghost btn-sm">&larr; Back to Browse</a>
+    </div>
+
+    <div class="comments-section">
+      <p class="section-label" style="margin-bottom:1.8rem;">{{ comments|length }} comment{{ comments|length|pluralize }}</p>
+
+      {% for comment in comments %}
+      <div class="comment-item">
+        <div class="comment-header">
+          <a href="{% url 'public_profile' comment.author.username %}" class="comment-author-link">
+            <span class="avatar avatar-sm">
+              {% if comment.author.first_name %}
+                {{ comment.author.first_name|first|upper }}{% if comment.author.last_name %}{{ comment.author.last_name|first|upper }}{% endif %}
+              {% else %}
+                {{ comment.author.username|first|upper }}
+              {% endif %}
+            </span>
+            <span class="comment-author">{{ comment.author.username }}</span>
+          </a>
+          <span class="comment-date">{{ comment.created_at|date:"N j, Y" }} &middot; {{ comment.created_at|time:"H:i" }}</span>
+          {% if user == comment.author %}
+          <form method="post" action="{% url 'delete_comment' comment.id %}" style="margin-left:auto;">
+            {% csrf_token %}
+            <button type="submit" class="comment-delete-btn">Remove</button>
+          </form>
+          {% endif %}
+        </div>
+        <p class="comment-body">{{ comment.content }}</p>
+      </div>
+      {% empty %}
+      <p class="comment-empty">No comments yet. Be the first to share your thoughts.</p>
+      {% endfor %}
+
+      {% if user.is_authenticated and not user.is_staff %}
+      <form method="post" action="{% url 'add_comment' post.id %}" class="comment-form">
+        {% csrf_token %}
+        {{ comment_form.content }}
+        <div style="display:flex;justify-content:flex-end;margin-top:.7rem;">
+          <button type="submit" class="btn btn-outline btn-sm">Post comment</button>
+        </div>
+      </form>
+      {% elif not user.is_authenticated %}
+      <p class="comment-empty"><a href="{% url 'login' %}">Sign in</a> to leave a comment.</p>
+      {% endif %}
+    </div>
+  </div>
+
+
+</div>
+{% endblock %}

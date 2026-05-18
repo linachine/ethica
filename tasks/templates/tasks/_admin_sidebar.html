@@ -1,0 +1,13 @@
+<aside class="admin-sidebar">
+  <div class="admin-sidebar-title">Admin Panel</div>
+  <nav class="admin-sidebar-nav" aria-label="Admin navigation">
+    <a href="{% url 'admin_users' %}" class="{% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">Users</a>
+    <a href="{% url 'admin_manage_posts' %}" class="{% if request.resolver_match.url_name == 'admin_manage_posts' %}active{% endif %}">Posts</a>
+    <a href="{% url 'admin_categories' %}" class="{% if request.resolver_match.url_name == 'admin_categories' %}active{% endif %}">Categories</a>
+    <a href="{% url 'admin_comments' %}" class="{% if request.resolver_match.url_name == 'admin_comments' %}active{% endif %}">Comments</a>
+  </nav>
+  <div class="admin-sidebar-footer">
+    <a href="{% url 'profile' %}?tab=settings" class="{% if request.resolver_match.url_name == 'profile' %}active{% endif %}">Settings</a>
+    <a href="/admin/">Django Admin ↗</a>
+  </div>
+</aside>

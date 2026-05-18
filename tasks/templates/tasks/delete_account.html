@@ -1,0 +1,29 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Delete Account — Ethica{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  {% include 'tasks/_account_sidebar.html' %}
+  <section class="admin-workspace">
+    <header class="admin-workspace-header">
+      <h1 style="color:var(--danger);">Delete Account</h1>
+      <p>This action is permanent and cannot be undone. All your posts will be deleted.</p>
+    </header>
+
+    <div class="form-card account-form-card" style="border-color:var(--danger);">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="id_password">Confirm your password to proceed</label>
+          <input type="password" id="id_password" name="password" class="form-input" placeholder="Your current password" autocomplete="current-password" autofocus>
+        </div>
+
+        <div class="form-footer">
+          <button type="submit" class="btn btn-danger">Yes, Delete My Account</button>
+          <a href="{% url 'profile' %}" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

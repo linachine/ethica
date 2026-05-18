@@ -1,0 +1,111 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Manage Posts — Ethica{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  {% include 'tasks/_admin_sidebar.html' %}
+  <section class="admin-workspace">
+  <header class="admin-workspace-header">
+    <h1>Manage Posts</h1>
+    <p>{{ page_obj.paginator.count }} post{{ page_obj.paginator.count|pluralize }} on the platform.</p>
+  </header>
+  <form method="get" class="search-form admin-search-form">
+    <input type="search" name="q" class="search-input" placeholder="Search title, author, category, or handler…" value="{{ query }}" autocomplete="off"
+           data-live-search
+           data-live-search-url="{% url 'admin_manage_posts' %}"
+           data-live-search-target="#admin-posts-results">
+    <select name="status" class="form-input admin-filter-select"
+            data-live-search
+            data-live-search-url="{% url 'admin_manage_posts' %}"
+            data-live-search-target="#admin-posts-results">
+      <option value="" {% if not status_filter %}selected{% endif %}>All statuses</option>
+      <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+      <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+    </select>
+    <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+    {% if query or status_filter %}<a href="{% url 'admin_manage_posts' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </form>
+  <div id="admin-posts-results">
+  <p class="section-label" style="margin-bottom:1rem;">{{ page_obj.paginator.count }} post{{ page_obj.paginator.count|pluralize }}</p>
+  {% if all_posts %}
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th class="nowrap">Handled by</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in all_posts %}
+        <tr class="review-row"
+            data-title="{{ post.title }}"
+            data-category="{{ post.category.name|default:'' }}"
+            data-author="{{ post.author.username }}"
+            data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+            data-content="{{ post.content|default:'' }}"
+            data-link="{{ post.link|default:'' }}"
+            data-rejection-reason="{% if post.status == 'rejected' %}{{ post.rejection_reason }}{% endif %}"
+            data-href="">
+          <td class="td-title" style="max-width:none;">
+            <a href="{% url 'post_detail' post.id %}" style="color:inherit;">{{ post.title }}</a>
+          </td>
+          <td style="color:var(--text-muted);font-size:.8rem;white-space:nowrap;">{{ post.author.username }}</td>
+          <td style="white-space:nowrap;">
+            {% if post.category %}
+            <span style="font-size:.75rem;color:var(--text-muted);">{{ post.category.name }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td style="color:var(--text-faint);font-size:.75rem;white-space:nowrap;">{{ post.created_at|date:"N j, Y, H:i" }}</td>
+          <td>
+            {% if post.status == 'approved' %}
+              <span class="badge badge-approved">Approved</span>
+            {% elif post.status == 'pending' %}
+              <span class="badge badge-pending">Pending</span>
+            {% else %}
+              <span class="badge badge-rejected">Rejected</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.8rem;color:var(--text-muted);white-space:nowrap;">
+            {% if post.handled_by %}{{ post.handled_by.username }}{% else %}<span style="color:var(--text-faint);">—</span>{% endif %}
+          </td>
+          <td>
+            <div class="td-actions">
+              <form method="post" action="{% url 'admin_delete_any_post' post.id %}"
+                    data-confirm="Permanently delete &ldquo;{{ post.title }}&rdquo;? This cannot be undone."
+                    data-confirm-danger>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#9636;</div>
+    <p>No posts on the platform yet.</p>
+  </div>
+  {% endif %}
+
+  {% if page_obj.has_other_pages %}
+  <div class="pagination-controls">
+    {% if page_obj.has_previous %}<a href="?{% if query %}q={{ query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.previous_page_number }}" class="pagination-arrow" aria-label="Previous page">&larr;</a>{% endif %}
+    <span class="pagination-label">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?{% if query %}q={{ query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.next_page_number }}" class="pagination-arrow" aria-label="Next page">&rarr;</a>{% endif %}
+  </div>
+  {% endif %}
+
+  </div>
+  </section>
+</div>
+{% endblock %}

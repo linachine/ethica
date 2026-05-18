@@ -1,0 +1,164 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Settings — Ethica{% endblock %}
+
+{% block content %}
+{% if user.is_staff and not user.is_superuser %}
+<div class="page-header">
+  <h1>{{ user.username }}</h1>
+  <p class="subtitle">Member since {{ user.date_joined|date:"F Y" }}</p>
+</div>
+
+<div class="container" style="padding-bottom:4rem;">
+{% else %}
+<div class="admin-shell">
+  {% if user.is_superuser %}
+    {% include 'tasks/_admin_sidebar.html' %}
+  {% else %}
+    {% include 'tasks/_account_sidebar.html' %}
+  {% endif %}
+  <section class="admin-workspace">
+    <header class="admin-workspace-header">
+      {% if active_tab == 'posts' and not user.is_staff and not user.is_superuser %}
+        <h1>Your Posts</h1>
+        <p>{{ user.username }} &middot; member since {{ user.date_joined|date:"F Y" }}</p>
+      {% else %}
+        <h1>Settings</h1>
+        <p>{{ user.username }} &middot; member since {{ user.date_joined|date:"F Y" }}</p>
+      {% endif %}
+    </header>
+{% endif %}
+
+  {% if active_tab == 'posts' and not user.is_staff and not user.is_superuser %}
+  {% if user_posts %}
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in user_posts %}
+        <tr class="review-row"
+            data-title="{{ post.title }}"
+            data-category="{{ post.category.name|default:'' }}"
+            data-author="{{ post.author.username }}"
+            data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+            data-content="{{ post.content|default:'' }}"
+            data-link="{{ post.link|default:'' }}"
+            data-rejection-reason="{% if post.status == 'rejected' %}{{ post.rejection_reason }}{% endif %}"
+            data-href="{% if post.status == 'approved' %}{% url 'post_detail' post.id %}{% endif %}">
+          <td class="td-title">{{ post.title }}</td>
+          <td style="color:var(--text-muted);font-size:.8rem;white-space:nowrap;">{{ post.category.name|default:"—" }}</td>
+          <td style="color:var(--text-faint);font-size:.75rem;white-space:nowrap;">{{ post.created_at|date:"N j, Y, H:i" }}</td>
+          <td>
+            {% if post.status == 'approved' %}
+              <span class="badge badge-approved">Approved</span>
+            {% elif post.status == 'pending' %}
+              <span class="badge badge-pending">Pending</span>
+            {% else %}
+              <span class="badge badge-rejected">Rejected</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="td-actions">
+              <form method="post" action="{% url 'delete_post' post.id %}"
+                    data-confirm="Delete &ldquo;{{ post.title }}&rdquo;? This cannot be undone.">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:3rem 0;">
+    <div class="empty-icon">&#9636;</div>
+    <p>You haven't submitted any posts yet.</p>
+    <a href="{% url 'create_post' %}" class="btn btn-outline" style="margin-top:1rem;">Submit your first post</a>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="settings-layout">
+
+    <!-- Account info -->
+    <div class="settings-card">
+      <p class="settings-card-title">Account Info</p>
+      <form method="post" action="{% url 'edit_profile' %}">
+        {% csrf_token %}
+        <div class="settings-field-grid">
+          <div class="form-group">
+            <label class="form-label">First name</label>
+            {{ settings_form.first_name }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last name</label>
+            {{ settings_form.last_name }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            {{ settings_form.username }}
+            {% if settings_form.username.errors %}<p class="form-error">{{ settings_form.username.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            {{ settings_form.email }}
+          </div>
+        </div>
+        {% if not user.is_staff and not user.is_superuser %}
+        <div class="form-group" style="margin-top:.8rem;">
+          <label class="form-label">Bio</label>
+          {{ settings_form.bio }}
+        </div>
+        {% endif %}
+        <div style="display:flex;justify-content:flex-end;margin-top:1.2rem;">
+          <button type="submit" class="btn btn-outline btn-sm">Save changes</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Change password -->
+    <div class="settings-card">
+      <p class="settings-card-title">Change Password</p>
+      <form method="post" action="{% url 'change_password' %}">
+        {% csrf_token %}
+        {% for field in password_form %}
+        <div class="form-group" style="margin-bottom:.8rem;">
+          <label class="form-label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="form-error">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        <div style="display:flex;justify-content:flex-end;margin-top:1.2rem;">
+          <button type="submit" class="btn btn-outline btn-sm">Update password</button>
+        </div>
+      </form>
+    </div>
+
+    {% if not user.is_staff and not user.is_superuser %}
+    <!-- Danger zone -->
+    <div class="settings-card settings-card-danger">
+      <p class="settings-card-title" style="color:var(--danger);">Danger Zone</p>
+      <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:1.2rem;line-height:1.6;">Permanently delete your account and all your submissions. This cannot be undone.</p>
+      <a href="{% url 'delete_account' %}" class="btn btn-danger btn-sm">Delete Account</a>
+    </div>
+    {% endif %}
+
+  </div>
+  {% endif %}
+
+{% if user.is_staff and not user.is_superuser %}
+</div>
+{% else %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

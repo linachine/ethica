@@ -1,0 +1,168 @@
+{% extends 'tasks/base.html' %}
+{% block title %}Editor Review — Ethica{% endblock %}
+
+{% block content %}
+<div class="admin-shell review-shell">
+  <aside class="admin-sidebar review-sidebar">
+    <div class="admin-sidebar-title">Review</div>
+    <nav class="admin-sidebar-nav" aria-label="Review navigation">
+      <a href="?tab=pending" class="review-tab-pending {% if active_tab == 'pending' %}active{% endif %}">Pending{% if pending_posts %}<span class="nav-badge review-count-badge">{{ pending_posts|length }}</span>{% endif %}</a>
+      <a href="?tab=approved" class="review-tab-approved {% if active_tab == 'approved' %}active{% endif %}">Approved</a>
+      <a href="?tab=rejected" class="review-tab-rejected {% if active_tab == 'rejected' %}active{% endif %}">Rejected</a>
+    </nav>
+  </aside>
+  <section class="admin-workspace">
+    <header class="admin-workspace-header">
+      <h1>Editor Review</h1>
+      <p>{{ pending_posts|length }} pending &nbsp;&middot;&nbsp; {{ approved_posts|length }} approved &nbsp;&middot;&nbsp; {{ rejected_posts|length }} rejected</p>
+    </header>
+
+{% if active_tab == 'pending' %}
+  {% if pending_posts %}
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>Submitted</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in pending_posts %}
+        <tr class="review-row"
+            data-title="{{ post.title }}"
+            data-category="{{ post.category.name|default:'' }}"
+            data-author="{{ post.author.username }}"
+            data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+            data-content="{{ post.content|default:'' }}"
+            data-link="{{ post.link|default:'' }}"
+            data-status="pending"
+            data-approve-url="{% url 'approve_post' post.id %}"
+            data-reject-url="{% url 'reject_post' post.id %}"
+            data-href=""
+            style="cursor:pointer;">
+          <td class="td-title">{{ post.title }}</td>
+          <td style="color:var(--text-muted);white-space:nowrap;font-size:.8rem;">{{ post.author.username }}</td>
+          <td style="white-space:nowrap;">
+            {% if post.category %}<span style="font-size:.75rem;color:var(--text-muted);">{{ post.category.name }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="color:var(--text-faint);white-space:nowrap;font-size:.75rem;">{{ post.created_at|date:"N j, Y, H:i" }}</td>
+          <td>
+            <div class="td-actions">
+              <button type="button"
+                      class="btn btn-ghost btn-sm review-preview-btn"
+                      data-title="{{ post.title }}"
+                      data-category="{{ post.category.name|default:'' }}"
+                      data-author="{{ post.author.username }}"
+                      data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+                      data-content="{{ post.content|default:'' }}"
+                      data-link="{{ post.link|default:'' }}"
+                      data-status="pending"
+                      data-approve-url="{% url 'approve_post' post.id %}"
+                      data-reject-url="{% url 'reject_post' post.id %}"
+                      data-href="">View</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#10003;</div>
+    <p>No posts pending review.</p>
+  </div>
+  {% endif %}
+
+{% elif active_tab == 'approved' %}
+  {% if approved_posts %}
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>Submitted</th>
+          <th>Approved by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in approved_posts %}
+        <tr class="review-row"
+            data-title="{{ post.title }}"
+            data-category="{{ post.category.name|default:'' }}"
+            data-author="{{ post.author.username }}"
+            data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+            data-content="{{ post.content|default:'' }}"
+            data-link="{{ post.link|default:'' }}"
+            data-href="{% url 'post_detail' post.id %}">
+          <td class="td-title"><a href="{% url 'post_detail' post.id %}" style="color:inherit;">{{ post.title }}</a></td>
+          <td style="color:var(--text-muted);white-space:nowrap;font-size:.8rem;">{{ post.author.username }}</td>
+          <td style="white-space:nowrap;">
+            {% if post.category %}<span style="font-size:.75rem;color:var(--text-muted);">{{ post.category.name }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="color:var(--text-faint);white-space:nowrap;font-size:.75rem;">{{ post.created_at|date:"N j, Y, H:i" }}</td>
+          <td style="font-size:.8rem;color:var(--text-muted);">
+            {% if post.handled_by %}{{ post.handled_by.username }}{% else %}<span style="color:var(--text-faint);">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">&#9636;</div><p>No approved posts yet.</p></div>
+  {% endif %}
+
+{% elif active_tab == 'rejected' %}
+  {% if rejected_posts %}
+  <div class="review-table-wrap">
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>Submitted</th>
+          <th>Rejected by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in rejected_posts %}
+        <tr class="review-row"
+            data-title="{{ post.title }}"
+            data-category="{{ post.category.name|default:'' }}"
+            data-author="{{ post.author.username }}"
+            data-date="{{ post.created_at|date:'N j, Y, H:i' }}"
+            data-content="{{ post.content|default:'' }}"
+            data-link="{{ post.link|default:'' }}"
+            data-rejection-reason="{{ post.rejection_reason }}"
+            data-href="">
+          <td class="td-title">{{ post.title }}</td>
+          <td style="color:var(--text-muted);white-space:nowrap;font-size:.8rem;">{{ post.author.username }}</td>
+          <td style="white-space:nowrap;">
+            {% if post.category %}<span style="font-size:.75rem;color:var(--text-muted);">{{ post.category.name }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="color:var(--text-faint);white-space:nowrap;font-size:.75rem;">{{ post.created_at|date:"N j, Y, H:i" }}</td>
+          <td style="font-size:.8rem;color:var(--text-muted);">
+            {% if post.handled_by %}{{ post.handled_by.username }}{% else %}<span style="color:var(--text-faint);">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">&#9636;</div><p>No rejected posts.</p></div>
+  {% endif %}
+
+{% endif %}
+
+  </section>
+</div>
+{% endblock %}

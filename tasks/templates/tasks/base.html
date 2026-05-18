@@ -1,0 +1,137 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Ethica{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'tasks/css/style.css' %}?v=review-view-action-1">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="{% url 'home' %}" class="nav-brand">Ethica</a>
+	    <ul class="nav-links">
+	      <li><a href="{% url 'post_list' %}" class="{% if request.resolver_match.url_name == 'post_list' %}active{% endif %}">Browse</a></li>
+	      {% if user.is_authenticated %}
+        {% if not user.is_staff %}
+          <li><a href="{% url 'create_post' %}" class="{% if request.resolver_match.url_name == 'create_post' %}active{% endif %}">Submit</a></li>
+        {% endif %}
+	        {% if user.is_superuser %}
+	          <li><a href="{% url 'editor_approval' %}" class="nav-editor {% if request.resolver_match.url_name == 'editor_approval' %}active{% endif %}">Review{% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}</a></li>
+	          <li><a href="{% url 'profile' %}?tab=settings" class="nav-user {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">{{ user.username }}</a></li>
+	        {% elif user.is_staff %}
+	          <li><a href="{% url 'editor_approval' %}" class="nav-editor {% if request.resolver_match.url_name == 'editor_approval' %}active{% endif %}">Review{% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}</a></li>
+	          <li><a href="{% url 'profile' %}?tab=settings" class="nav-user {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">{{ user.username }}</a></li>
+	        {% else %}
+	          <li><a href="{% url 'profile' %}" class="nav-user {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">{{ user.username }}</a></li>
+	        {% endif %}
+        <li><a href="{% url 'logout' %}" class="nav-signout">Sign Out</a></li>
+      {% else %}
+        <li><a href="{% url 'login' %}">Sign In</a></li>
+        <li><a href="{% url 'register' %}" class="btn btn-outline-sm">Register</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <main class="site-main"
+        hx-boost="true"
+        hx-target="this"
+        hx-select=".site-main > *"
+        hx-swap="innerHTML show:window:top"
+        hx-push-url="true">
+    {% if messages %}
+    <div class="messages-container">
+      {% for message in messages %}
+      <div class="message message--{{ message.tags }}" role="alert">
+        <span>{{ message }}</span>
+        <button class="message-close" aria-label="Dismiss" onclick="this.parentElement.remove()">&#215;</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="footer-brand">Ethica</span>
+      <span class="footer-sep">&mdash;</span>
+      <span class="footer-desc">A platform for medical ethics discourse</span>
+    </div>
+  </footer>
+
+  <button class="back-to-top" aria-label="Back to top">&#8593;</button>
+
+  <!-- Confirmation modal -->
+  <div class="confirm-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-box">
+      <p class="confirm-title" id="confirmTitle">Are you sure?</p>
+      <p class="confirm-message" id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost btn-sm" id="confirmCancel">Cancel</button>
+        <button class="btn btn-sm" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post modal overlay -->
+  <div class="modal-overlay" id="postModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <p class="modal-category" id="modalCategory"></p>
+          <h2 class="modal-title" id="modalTitle"></h2>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p class="modal-meta" id="modalMeta"></p>
+        <div class="modal-rejection-box" id="modalRejectionBox" style="display:none;">
+          <p class="modal-link-label">Rejection reason</p>
+          <p id="modalRejectionReason" style="font-size:.82rem;margin:0;color:var(--danger);font-style:italic;"></p>
+        </div>
+        <div class="modal-content-text" id="modalContent"></div>
+        <div class="modal-link-box" id="modalLinkBox" style="display:none;">
+          <p class="modal-link-label">External Link</p>
+          <a id="modalLinkAnchor" href="#" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <div id="modalRejectSection" style="display:none;margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--border);">
+          <p style="font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-bottom:.6rem;">Rejection reason</p>
+          <textarea id="modalRejectInput" class="form-input" rows="3"
+                    placeholder="Reason for rejection (optional)…"
+                    style="font-size:.82rem;width:100%;box-sizing:border-box;resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" id="modalCloseBtn">Close</button>
+        <div style="display:flex;gap:.5rem;align-items:center;">
+          <a class="btn btn-ghost btn-sm" id="modalDetailLink" href="#">View full page &rarr;</a>
+          <div id="modalPendingActions" style="display:none;gap:.5rem;">
+            <button class="btn btn-outline btn-sm" id="modalApproveBtn">Approve</button>
+            <button class="btn btn-danger btn-sm" id="modalRejectToggleBtn">Reject</button>
+          </div>
+          <div id="modalRejectConfirmActions" style="display:none;gap:.5rem;">
+            <button class="btn btn-ghost btn-sm" id="modalRejectBackBtn">Back</button>
+            <button class="btn btn-danger btn-sm" id="modalConfirmRejectBtn">Confirm Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <form id="hiddenApproveForm" method="post" style="display:none;">{% csrf_token %}</form>
+  <form id="hiddenRejectForm"  method="post" style="display:none;">
+    {% csrf_token %}
+    <input type="hidden" name="rejection_reason" id="hiddenRejectReasonVal">
+  </form>
+
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="{% static 'tasks/js/main.js' %}?v=scroll-top-2"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
